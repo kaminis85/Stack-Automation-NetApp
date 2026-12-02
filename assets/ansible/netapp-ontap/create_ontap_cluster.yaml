@@ -171,7 +171,7 @@
         host: "{{ ontap_hostname }}"
         port: 443
         delay: 10
-        timeout: 300
+        timeout: 900
       when: not (cluster_exists | bool)
 
     - name: Track the cluster create job
@@ -187,7 +187,7 @@
       until:
         - cluster_create_job is succeeded
         - cluster_create_job.response.state | default('') in ['success', 'failure']
-      retries: 30
+      retries: 90
       delay: 10
       ignore_errors: true
       when: not (cluster_exists | bool)
@@ -214,7 +214,7 @@
         validate_certs: false
       register: cluster_ready
       until: cluster_ready is succeeded
-      retries: 12
+      retries: 30
       delay: 15
       when: not (cluster_exists | bool)
 
@@ -320,7 +320,7 @@
       until:
         - node_join_job is succeeded
         - node_join_job.response.state | default('') in ['success', 'failure']
-      retries: 30
+      retries: 180
       delay: 10
       when:
         - not (cluster_exists | bool)
@@ -353,7 +353,7 @@
       until: >-
         ((final_nodes.ontap_info['cluster/nodes'] | default({}, true)).records | default([])
          | selectattr('membership', 'equalto', 'member') | list | length) == cluster_node_plan | length
-      retries: 30
+      retries: 60
       delay: 20
       failed_when: false
       when:
@@ -438,6 +438,7 @@
       retries: 18
       delay: 10
       ignore_errors: true
+      no_log: true
       loop: "{{ node_rename_plan | default([]) }}"
       loop_control:
         label: "{{ item.current_name }} -> {{ item.desired_name }}"
@@ -460,6 +461,7 @@
         - node_rename_job.response.state | default('') in ['success', 'failure']
       retries: 30
       delay: 5
+      no_log: true
       loop: "{{ node_rename.results | default([]) | selectattr('response.job.uuid', 'defined') | list }}"
       loop_control:
         label: "{{ item.item.current_name }} -> {{ item.item.desired_name }}"
@@ -468,11 +470,7 @@
       ansible.builtin.assert:
         that:
           - item.failed is not defined or not item.failed
-        fail_msg: >-
-          Rename {{ item.item.current_name }} -> {{ item.item.desired_name }} failed.
-          HTTP status: {{ item.status_code | default('n/a') }}.
-          ONTAP error: {{ (item.response | default({}, true)).error.code | default('n/a') }}
-          - {{ (item.response | default({}, true)).error.message | default(item.msg | default('no details available')) }}
+        fail_msg: "Rename {{ item.item.current_name }} -> {{ item.item.desired_name }} failed: {{ item.msg | default('') }}"
         quiet: true
       loop: "{{ node_rename.results | default([]) | rejectattr('skipped', 'defined') | list }}"
       loop_control:

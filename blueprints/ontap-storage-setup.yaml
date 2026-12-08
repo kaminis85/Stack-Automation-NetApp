@@ -542,8 +542,8 @@ inputs:
       and ssh. Leave this blank to leave vsadmin unchanged.
   svm_login_banner:
     type: string
-    default: ""
-    description: Login banner text for the SVM. Leave this blank to skip the SVM banner.
+    default: "This SVM is reserved for authorized users only!"
+    description: Login banner text for the SVM. Defaults to "This SVM is reserved for authorized users only!". Leave this blank to skip the SVM banner.
   svm_mgmt_lif_name:
     type: string
     default: "svm-mgmt"

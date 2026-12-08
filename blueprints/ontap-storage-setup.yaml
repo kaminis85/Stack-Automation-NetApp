@@ -333,11 +333,11 @@ inputs:
     description: Full contents of the NetApp license file.
   is_fips_enabled:
     type: string
-    default: "false"
-    allowed-values: ["false", "true"]
+    default: "true"
+    allowed-values: ["true", "false"]
     description: >-
-      SSL FIPS mode. Defaults to false, which matches a new ONTAP cluster.
-      Choose true to enable FIPS-compliant SSL. Every launch applies this value.
+      SSL FIPS mode. Defaults to true to enable FIPS-compliant SSL.
+      Choose false to disable FIPS mode. Every launch applies this value.
   snmp_contact:
     type: string
     default: ""

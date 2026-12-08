@@ -59,7 +59,7 @@ Cluster name is used by the location, timezone, and HTTP tasks. It must exactly 
 | Legacy license keys or NLF contents | Add licenses. End leaves those licenses installed |
 | FIPS dropdown | Set SSL FIPS mode on every launch. The dropdown defaults to `false`, which matches a new ONTAP cluster. Choose `true` to enable FIPS-compliant SSL. End sets FIPS back to false only when the dropdown is true |
 | Any of SNMP contact, location, community, traphost, or SNMPv3 user | Configure and enable SNMP. Contact, location, and the SNMPv3 user each apply only when that field is filled, so leaving location or traphost blank does not skip the rest. Authentication and privacy are chosen independently, and both password fields stay on the form. With FIPS `false`, authentication is `none`, `md5`, `sha`, or `sha2_256` and privacy is `none`, `des`, or `aes128`. A password is required for each protocol that is not `none` when an SNMPv3 user is set. Community and traphost apply only when FIPS is `false` and that field is filled. With FIPS `true`, the form shows `sha` or `sha2_256` for authentication and `aes128` for privacy, and both passwords are required when an SNMPv3 user is set |
-| Login banner text | Set the login banner |
+| Login banner text | Set the login banner. Defaults to `Access restricted to authorized users`. Leave it blank to skip the banner |
 
 ## Ending the deployment
 

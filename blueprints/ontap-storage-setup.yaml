@@ -390,8 +390,8 @@ inputs:
     description: SNMPv3 privacy password.
   cluster_login_banner:
     type: string
-    default: ""
-    description: Login banner text.
+    default: "Access restricted to authorized users"
+    description: Login banner text. Defaults to "Access restricted to authorized users". Leave this blank to skip the cluster banner.
   ifgrp_name:
     type: string
     default: a0a

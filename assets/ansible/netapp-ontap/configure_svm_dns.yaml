@@ -77,6 +77,7 @@
         vserver: "{{ svm_name_normalized }}"
         nameservers: "{{ svm_dns_server_list }}"
         domains: "{{ svm_dns_domain_normalized }}"
+        skip_validation: true
         hostname: "{{ ontap_hostname }}"
         username: "{{ ontap_username }}"
         password: "{{ ontap_password }}"

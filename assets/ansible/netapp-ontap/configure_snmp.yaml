@@ -5,36 +5,41 @@
   gather_facts: false
 
   tasks:
-    - name: Choose the SNMP protocols for the FIPS mode
+    - name: Normalize SNMP inputs and select protocols for FIPS mode
       ansible.builtin.set_fact:
-        snmp_auth_protocol_selected: "{{ snmp_auth_protocol_fips if (is_fips_enabled | bool) else snmp_auth_protocol }}"
-        snmp_priv_protocol_selected: "{{ snmp_priv_protocol_fips if (is_fips_enabled | bool) else snmp_priv_protocol }}"
+        snmp_contact_trimmed: "{{ snmp_contact | default('') | string | trim }}"
+        snmp_location_trimmed: "{{ snmp_location | default('') | string | trim }}"
+        traphost_ip_trimmed: "{{ traphost_ip | default('') | string | trim }}"
+        snmp_community_trimmed: "{{ snmp_community | default('') | string | trim }}"
+        snmp_v3_user_trimmed: "{{ snmp_v3_user | default('') | string | trim }}"
+        snmp_auth_protocol_selected: "{{ (snmp_auth_protocol_fips if (is_fips_enabled | bool) else snmp_auth_protocol) | default('none') | string | trim }}"
+        snmp_priv_protocol_selected: "{{ (snmp_priv_protocol_fips if (is_fips_enabled | bool) else snmp_priv_protocol) | default('none') | string | trim }}"
 
     - name: Configure SNMP contact
       netapp.ontap.na_ontap_rest_cli:
         command: system/snmp/contact
         verb: PATCH
         body:
-          contact: "{{ snmp_contact }}"
+          contact: "{{ snmp_contact_trimmed }}"
         hostname: "{{ ontap_hostname }}"
         username: "{{ ontap_username }}"
         password: "{{ ontap_password }}"
         https: true
         validate_certs: false
-      when: snmp_contact | default('') | length > 0
+      when: snmp_contact_trimmed | length > 0
 
     - name: Configure SNMP location
       netapp.ontap.na_ontap_rest_cli:
         command: system/snmp/location
         verb: PATCH
         body:
-          location: "{{ snmp_location }}"
+          location: "{{ snmp_location_trimmed }}"
         hostname: "{{ ontap_hostname }}"
         username: "{{ ontap_username }}"
         password: "{{ ontap_password }}"
         https: true
         validate_certs: false
-      when: snmp_location | default('') | length > 0
+      when: snmp_location_trimmed | length > 0
 
     - name: Configure SNMP init value
       netapp.ontap.na_ontap_rest_cli:
@@ -61,7 +66,7 @@
     - name: Create SNMP traphost
       netapp.ontap.na_ontap_snmp_traphosts:
         state: present
-        host: "{{ traphost_ip }}"
+        host: "{{ traphost_ip_trimmed }}"
         hostname: "{{ ontap_hostname }}"
         username: "{{ ontap_username }}"
         password: "{{ ontap_password }}"
@@ -69,12 +74,12 @@
         validate_certs: false
       when:
         - not (is_fips_enabled | bool)
-        - traphost_ip | default('') | length > 0
+        - traphost_ip_trimmed | length > 0
 
     - name: Configure SNMP community
       netapp.ontap.na_ontap_snmp:
         state: present
-        snmp_username: "{{ snmp_community }}"
+        snmp_username: "{{ snmp_community_trimmed }}"
         use_rest: always
         hostname: "{{ ontap_hostname }}"
         username: "{{ ontap_username }}"
@@ -83,25 +88,27 @@
         validate_certs: false
       when:
         - not (is_fips_enabled | bool)
-        - snmp_community | default('') | length > 0
+        - snmp_community_trimmed | length > 0
 
     - name: Validate SNMPv3 inputs
       ansible.builtin.assert:
         that:
           - snmp_auth_protocol_selected in (['sha', 'sha2_256'] if (is_fips_enabled | bool) else ['none', 'md5', 'sha', 'sha2_256'])
           - snmp_priv_protocol_selected in (['aes128'] if (is_fips_enabled | bool) else ['none', 'des', 'aes128'])
-          - snmp_auth_protocol_selected == 'none' or snmp_auth_password | default('') | length > 0
-          - snmp_priv_protocol_selected == 'none' or snmp_priv_password | default('') | length > 0
+          - snmp_priv_protocol_selected == 'none' or snmp_auth_protocol_selected != 'none'
+          - snmp_auth_protocol_selected == 'none' or snmp_auth_password | default('') | string | length > 0
+          - snmp_priv_protocol_selected == 'none' or snmp_priv_password | default('') | string | length > 0
         fail_msg: >-
-          When FIPS is enabled, authentication must be sha or sha2_256 and privacy must be aes128.
+          Invalid SNMPv3 configuration. When FIPS is enabled, authentication must be sha or sha2_256 and privacy must be aes128.
           Otherwise authentication can be none, md5, sha, or sha2_256, and privacy can be none, des, or aes128.
-          A password is required unless that protocol is none.
-      when: snmp_v3_user | default('') | length > 0
+          Privacy protocol requires an authentication protocol (cannot be used when authentication is none),
+          and a password is required for any protocol other than none.
+      when: snmp_v3_user_trimmed | length > 0
 
     - name: Configure SNMPv3 access
       netapp.ontap.na_ontap_snmp:
         state: present
-        snmp_username: "{{ snmp_v3_user }}"
+        snmp_username: "{{ snmp_v3_user_trimmed }}"
         use_rest: always
         authentication_method: usm
         snmpv3:
@@ -114,5 +121,5 @@
         password: "{{ ontap_password }}"
         https: true
         validate_certs: false
-      when: snmp_v3_user | default('') | length > 0
+      when: snmp_v3_user_trimmed | length > 0
       no_log: true

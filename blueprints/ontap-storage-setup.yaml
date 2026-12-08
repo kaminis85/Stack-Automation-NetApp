@@ -218,8 +218,6 @@ customization:
             inputs:
               - name: svm_name
               - name: allowed_protocols
-              - name: job_name
-              - name: job_minutes
               - name: vsadmin_password
               - name: svm_login_banner
               - name: svm_mgmt_lif_name
@@ -511,27 +509,6 @@ inputs:
       state before the SVM is created. nfs starts the NFS service with
       NFSv3 and NFSv4.1 enabled and UDP disabled. iscsi starts the iSCSI
       service. At least one protocol is required when the SVM name is set.
-  job_name:
-    type: string
-    default: 15min
-    description: >-
-      Job schedule name used by the load-sharing SnapMirror of the SVM root
-      volume. Defaults to 15min. The name starts with a letter, number, or
-      underscore. Both this name and the job minutes are required. Clear both
-      to skip the mirror volumes, the schedule, and the SnapMirror
-      relationship. Set only one and the load-sharing SnapMirror task fails
-      at the schedule. The SVM task is already done.
-  job_minutes:
-    type: string
-    default: "0,15,30,45"
-    description: >-
-      Minutes of each hour when the job schedule runs, separated by commas.
-      Defaults to 0,15,30,45, which runs at minute 0, 15, 30, and 45. Other
-      15-minute examples are 5,20,35,50 and 7,22,37,52. Each value is a whole
-      number from 0 to 59. Both the job name and these minutes are required.
-      Clear both to skip the mirror volumes, the schedule, and the SnapMirror
-      relationship. Set only one and the load-sharing SnapMirror task fails
-      at the schedule. The SVM task is already done.
   vsadmin_password:
     type: string
     sensitive: true
@@ -1324,7 +1301,7 @@ grains:
 
   configure_svm_load_sharing_snapmirror:
     kind: ansible
-    when: '{% if .inputs.svm_name != "" %}{% if .inputs.job_name != "" or .inputs.job_minutes != "" %}true{% else %}false{% endif %}{% else %}false{% endif %}'
+    when: '{% if .inputs.svm_name != "" %}true{% else %}false{% endif %}'
     depends-on: configure_ontap_svm
     spec:
       source:
@@ -1338,8 +1315,6 @@ grains:
         - ontap_password: '{{ .inputs.ontap_password }}'
         - node_specs: '{{ .inputs.node_specs }}'
         - svm_name: '{{ .inputs.svm_name }}'
-        - job_name: '{{ .inputs.job_name }}'
-        - job_minutes: '{{ .inputs.job_minutes }}'
       # Runs when the deployment is ended, before the SVM and the aggregates are deleted.
       on-destroy:
         source:
@@ -1353,8 +1328,6 @@ grains:
           - ontap_password: '{{ .inputs.ontap_password }}'
           - node_specs: '{{ .inputs.node_specs }}'
           - svm_name: '{{ .inputs.svm_name }}'
-          - job_name: '{{ .inputs.job_name }}'
-          - job_minutes: '{{ .inputs.job_minutes }}'
 
   configure_svm_vsadmin:
     kind: ansible

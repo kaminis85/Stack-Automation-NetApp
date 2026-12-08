@@ -1,29 +1,20 @@
 # This task creates the load-sharing SnapMirror of the SVM root volume.
-# It creates the mirror volumes, then the job schedule, then the SnapMirror
-# relationship. Mirrors are placed on aggregates that are not on the root
-# volume's node. The relationship uses that schedule.
-# Both the job name and the job minutes are required. Clear both to skip
-# this task. Set only one and this task fails at the job schedule, after the
-# mirror volumes are created. The SVM is already created.
+# It creates the mirror volumes, then the job schedule (15min at minutes
+# 0,15,30,45), then the SnapMirror relationship. Mirrors are placed on
+# aggregates that are not on the root volume's node. The relationship uses
+# that schedule. The SVM is already created.
 - name: Create the SVM root load-sharing SnapMirror
   hosts: localhost
   connection: local
   gather_facts: false
   vars:
     svm_name_normalized: "{{ svm_name | default('') | string | trim }}"
-    job_name_normalized: "{{ job_name | default('') | string | trim }}"
-    job_minutes_normalized: "{{ job_minutes | default('') | string | trim }}"
+    job_name_normalized: "15min"
+    job_minute_list: [0, 15, 30, 45]
     node_rows: >-
       {{
         [] if (node_specs | default('[]') | string | trim) in ['', '[]']
         else (node_specs | from_json if node_specs is string else node_specs)
-      }}
-    job_minute_tokens: >-
-      {{
-        job_minutes_normalized.split(',')
-        | map('trim')
-        | reject('equalto', '')
-        | list
       }}
 
   tasks:
@@ -334,47 +325,6 @@
       when: lsm_volumes_to_create | default([]) | length > 0
       loop_control:
         label: "{{ item.1 }} on {{ item.0 }}"
-
-    - name: Validate that the job name and minutes are both set
-      ansible.builtin.assert:
-        that:
-          - job_name_normalized | length > 0
-          - job_minutes_normalized | length > 0
-        fail_msg: >-
-          Both the job name and the job minutes are required for the
-          load-sharing SnapMirror schedule.
-
-    - name: Validate the job name
-      ansible.builtin.assert:
-        that:
-          - job_name_normalized is match('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$')
-        fail_msg: >-
-          Job name must start with a letter, number, or underscore and contain
-          only letters, numbers, underscores, hyphens, and periods.
-
-    - name: Validate the job minutes
-      ansible.builtin.assert:
-        that:
-          - job_minute_tokens | length > 0
-          - item is match('^[0-5]?[0-9]$')
-        fail_msg: >-
-          Job minutes must be whole numbers from 0 to 59, separated by commas.
-          Example: 0,15,30,45.
-      loop: "{{ job_minute_tokens }}"
-      loop_control:
-        label: "{{ item }}"
-
-    - name: Read the job minutes
-      ansible.builtin.set_fact:
-        job_minute_list: "{{ job_minute_tokens | map('int') | list }}"
-
-    - name: Validate that each job minute is unique
-      ansible.builtin.assert:
-        that:
-          - job_minute_list | unique | list | length == job_minute_list | length
-        fail_msg: >-
-          Job minutes must be unique. Requested minutes:
-          {{ job_minute_list | join(', ') }}.
 
     - name: Create the job schedule for the SVM root volume SnapMirror
       netapp.ontap.na_ontap_job_schedule:

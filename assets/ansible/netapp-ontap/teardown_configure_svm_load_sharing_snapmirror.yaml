@@ -41,7 +41,7 @@
       validate_certs: false
   vars:
     svm_name_normalized: "{{ svm_name | default('') | string | trim }}"
-    job_name_normalized: "{{ job_name | default('') | string | trim }}"
+    job_name_normalized: "15min"
     builtin_schedules:
       - 5min
       - 8hour

@@ -546,11 +546,11 @@ inputs:
     description: Login banner text for the SVM. Leave this blank to skip the SVM banner.
   svm_mgmt_lif_name:
     type: string
-    default: ""
+    default: "svm-mgmt"
     description: >-
-      Name of the SVM management LIF. One SVM has one management LIF, so this
-      is a single field. Example: svm-mgmt. The name starts with a letter or
-      underscore. The LIF is created on the node that hosts the SVM root
+      Name of the SVM management LIF. Defaults to svm-mgmt. One SVM has one
+      management LIF, so this is a single field. The name starts with a letter
+      or underscore. The LIF is created on the node that hosts the SVM root
       volume, with service policy default-management, admin status up,
       failover policy broadcast-domain-wide, and auto-revert enabled. The
       home port is the in-band management VLAN interface, for example

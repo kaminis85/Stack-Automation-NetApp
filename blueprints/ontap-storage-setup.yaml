@@ -756,7 +756,7 @@ grains:
   create_data_aggregates:
     kind: ansible
     when: '{% if .inputs.node_specs != "" and .inputs.node_specs != "[]" %}true{% else %}false{% endif %}'
-    depends-on: discover_disk_class
+    depends-on: discover_disk_class, zero_spare_disks
     spec:
       source:
         store: Stack-Automation-NetApp

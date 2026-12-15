@@ -35,3 +35,16 @@
           | reject('equalto', 'true') | list | length == 0)
       retries: 20
       delay: 15
+
+    - name: Confirm all spare disks are zeroed
+      ansible.builtin.assert:
+        that:
+          - spare_zeroing_output.msg.records | default([]) | length > 0
+          - >-
+            (spare_zeroing_output.msg.records | default([])
+              | map(attribute='is_disk_zeroed') | map('string') | map('lower')
+              | reject('equalto', 'true') | list | length == 0)
+        fail_msg: >-
+          One or more spare disks are not zeroed, or no spare disks were returned.
+          Check 'storage aggregate show-spare-disks -fields is-disk-zeroed' on the cluster.
+        success_msg: "All spare disks are zeroed."

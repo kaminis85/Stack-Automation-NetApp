@@ -15,3 +15,23 @@
         password: "{{ ontap_password }}"
         https: true
         validate_certs: false
+
+    - name: Wait for all spare disks to finish zeroing
+      netapp.ontap.na_ontap_rest_cli:
+        hostname: "{{ ontap_hostname }}"
+        username: "{{ ontap_username }}"
+        password: "{{ ontap_password }}"
+        command: storage/aggregate/show-spare-disks
+        params:
+          fields: original-owner,disk,is-disk-zeroed
+        verb: GET
+        validate_certs: false
+      register: spare_zeroing_output
+      until: >-
+        (spare_zeroing_output.msg.records | default([]) | length > 0)
+        and
+        (spare_zeroing_output.msg.records | default([])
+          | map(attribute='is_disk_zeroed') | map('string') | map('lower')
+          | reject('equalto', 'true') | list | length == 0)
+      retries: 20
+      delay: 15
